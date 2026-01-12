@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Seguimiento de Talla - Endocrinología Infantil</title>
+    <title>Seguimiento de Talla, Peso e IMC - Endocrinología Infantil</title>
     <style>
         * {
             margin: 0;
@@ -32,6 +32,30 @@
             text-align: center;
             margin-bottom: 30px;
             font-size: 2em;
+        }
+
+        .patient-selector-container {
+            background: #e8eaf6;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .patient-controls {
+            display: flex;
+            gap: 15px;
+            align-items: end;
+            flex-wrap: wrap;
+        }
+
+        .patient-controls .form-group {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
         }
 
         .form-container {
@@ -88,6 +112,14 @@
             transform: translateY(-2px);
         }
 
+        button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        button.danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
         .chart-container {
             margin-top: 30px;
             display: none;
@@ -128,6 +160,42 @@
             color: #333;
         }
 
+        .measurements-history {
+            background: #fff3e0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .measurements-history.active {
+            display: block;
+        }
+
+        .measurements-history h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .measurements-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .measurements-table th,
+        .measurements-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .measurements-table th {
+            background: #ff9800;
+            color: white;
+            font-weight: 600;
+        }
+
         .legend {
             display: flex;
             flex-wrap: wrap;
@@ -150,14 +218,56 @@
             height: 3px;
             border-radius: 2px;
         }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background: #e0e0e0;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>📊 Seguimiento de Talla - Endocrinología Infantil</h1>
+        <h1>📊 Seguimiento de Talla, Peso e IMC - Endocrinología Infantil</h1>
+
+        <div class="patient-selector-container">
+            <div class="patient-controls">
+                <div class="form-group">
+                    <label for="patientSelector">Seleccionar paciente existente:</label>
+                    <select id="patientSelector">
+                        <option value="">-- Nuevo paciente --</option>
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button type="button" id="deletePatientBtn" class="danger">Eliminar Paciente</button>
+                </div>
+            </div>
+        </div>
 
         <div class="form-container">
-            <form id="heightForm">
+            <form id="measurementForm">
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="patientName">Nombre del paciente:</label>
@@ -180,19 +290,36 @@
                         <input type="number" id="height" step="0.1" min="40" max="200" required>
                     </div>
                     <div class="form-group">
+                        <label for="weight">Peso (kg):</label>
+                        <input type="number" id="weight" step="0.1" min="1" max="200" required>
+                    </div>
+                    <div class="form-group">
                         <label for="measureDate">Fecha de medición:</label>
                         <input type="date" id="measureDate" required>
                     </div>
                 </div>
-                <button type="submit">Graficar Talla</button>
+                <button type="submit">Agregar Medición</button>
             </form>
         </div>
 
         <div class="patient-info" id="patientInfo"></div>
+        <div class="measurements-history" id="measurementsHistory"></div>
 
-        <div class="chart-container" id="boyChart">
-            <h2 class="chart-title">Gráfica de Crecimiento - Niños (Estudios Españoles 2010)</h2>
-            <canvas id="boyCanvas" width="1200" height="800"></canvas>
+        <div class="tabs" id="chartTabs" style="display: none;">
+            <button class="tab active" data-chart="height">Talla</button>
+            <button class="tab" data-chart="weight">Peso</button>
+            <button class="tab" data-chart="bmi">IMC</button>
+        </div>
+
+        <div class="chart-container active" id="heightChartContainer">
+            <div id="heightChartBoy" style="display: none;">
+                <h2 class="chart-title">Gráfica de Talla - Niños (Estudios Españoles 2010)</h2>
+                <canvas id="heightBoyCanvas" width="1200" height="800"></canvas>
+            </div>
+            <div id="heightChartGirl" style="display: none;">
+                <h2 class="chart-title">Gráfica de Talla - Niñas (Estudios Españoles 2010)</h2>
+                <canvas id="heightGirlCanvas" width="1200" height="800"></canvas>
+            </div>
             <div class="legend">
                 <div class="legend-item"><div class="legend-line" style="background: #e74c3c;"></div><span>P3</span></div>
                 <div class="legend-item"><div class="legend-line" style="background: #e67e22;"></div><span>P10</span></div>
@@ -205,9 +332,36 @@
             </div>
         </div>
 
-        <div class="chart-container" id="girlChart">
-            <h2 class="chart-title">Gráfica de Crecimiento - Niñas (Estudios Españoles 2010)</h2>
-            <canvas id="girlCanvas" width="1200" height="800"></canvas>
+        <div class="chart-container" id="weightChartContainer">
+            <div id="weightChartBoy" style="display: none;">
+                <h2 class="chart-title">Gráfica de Peso - Niños (Estudios Españoles 2010)</h2>
+                <canvas id="weightBoyCanvas" width="1200" height="800"></canvas>
+            </div>
+            <div id="weightChartGirl" style="display: none;">
+                <h2 class="chart-title">Gráfica de Peso - Niñas (Estudios Españoles 2010)</h2>
+                <canvas id="weightGirlCanvas" width="1200" height="800"></canvas>
+            </div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-line" style="background: #e74c3c;"></div><span>P3</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #e67e22;"></div><span>P10</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #f39c12;"></div><span>P25</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #27ae60;"></div><span>P50</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #3498db;"></div><span>P75</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #9b59b6;"></div><span>P90</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #34495e;"></div><span>P97</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #ff0000; width: 10px; height: 10px; border-radius: 50%;"></div><span>Paciente</span></div>
+            </div>
+        </div>
+
+        <div class="chart-container" id="bmiChartContainer">
+            <div id="bmiChartBoy" style="display: none;">
+                <h2 class="chart-title">Gráfica de IMC - Niños (Estudios Españoles 2010)</h2>
+                <canvas id="bmiBoyCanvas" width="1200" height="800"></canvas>
+            </div>
+            <div id="bmiChartGirl" style="display: none;">
+                <h2 class="chart-title">Gráfica de IMC - Niñas (Estudios Españoles 2010)</h2>
+                <canvas id="bmiGirlCanvas" width="1200" height="800"></canvas>
+            </div>
             <div class="legend">
                 <div class="legend-item"><div class="legend-line" style="background: #e74c3c;"></div><span>P3</span></div>
                 <div class="legend-item"><div class="legend-line" style="background: #e67e22;"></div><span>P10</span></div>
