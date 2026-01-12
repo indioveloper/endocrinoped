@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguimiento de Talla - Endocrinología Infantil</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .form-container {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .chart-container {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .chart-container.active {
+            display: block;
+        }
+
+        canvas {
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .chart-title {
+            text-align: center;
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .patient-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .patient-info.active {
+            display: block;
+        }
+
+        .patient-info p {
+            margin: 5px 0;
+            color: #333;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-line {
+            width: 30px;
+            height: 3px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Seguimiento de Talla - Endocrinología Infantil</h1>
+
+        <div class="form-container">
+            <form id="heightForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="patientName">Nombre del paciente:</label>
+                        <input type="text" id="patientName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="birthDate">Fecha de nacimiento:</label>
+                        <input type="date" id="birthDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Sexo:</label>
+                        <select id="gender" required>
+                            <option value="">Seleccionar...</option>
+                            <option value="boy">Niño</option>
+                            <option value="girl">Niña</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="height">Talla (cm):</label>
+                        <input type="number" id="height" step="0.1" min="40" max="200" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="measureDate">Fecha de medición:</label>
+                        <input type="date" id="measureDate" required>
+                    </div>
+                </div>
+                <button type="submit">Graficar Talla</button>
+            </form>
+        </div>
+
+        <div class="patient-info" id="patientInfo"></div>
+
+        <div class="chart-container" id="boyChart">
+            <h2 class="chart-title">Gráfica de Crecimiento - Niños (Estudios Españoles 2010)</h2>
+            <canvas id="boyCanvas" width="1200" height="800"></canvas>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-line" style="background: #e74c3c;"></div><span>P3</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #e67e22;"></div><span>P10</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #f39c12;"></div><span>P25</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #27ae60;"></div><span>P50</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #3498db;"></div><span>P75</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #9b59b6;"></div><span>P90</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #34495e;"></div><span>P97</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #ff0000; width: 10px; height: 10px; border-radius: 50%;"></div><span>Paciente</span></div>
+            </div>
+        </div>
+
+        <div class="chart-container" id="girlChart">
+            <h2 class="chart-title">Gráfica de Crecimiento - Niñas (Estudios Españoles 2010)</h2>
+            <canvas id="girlCanvas" width="1200" height="800"></canvas>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-line" style="background: #e74c3c;"></div><span>P3</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #e67e22;"></div><span>P10</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #f39c12;"></div><span>P25</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #27ae60;"></div><span>P50</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #3498db;"></div><span>P75</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #9b59b6;"></div><span>P90</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #34495e;"></div><span>P97</span></div>
+                <div class="legend-item"><div class="legend-line" style="background: #ff0000; width: 10px; height: 10px; border-radius: 50%;"></div><span>Paciente</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="growth-data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
